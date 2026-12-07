@@ -156,6 +156,31 @@ pilot quickstart --progress-card
 
 Neither command reads a live cluster or calls ConfigHub.
 
+## ConfigHub `v0.11.33+` CLI Changes
+
+If you upgraded `cub` to `v0.11.27`–`v0.11.33` (and `hub.confighub.com` is on `v0.11.33`), keep these five changes in mind:
+
+- **`CONFIGHUB_AGENT` requires `--change-desc` on writes (`v0.11.31`):** When `CONFIGHUB_AGENT` is set, `cub` never prompts interactively and requires `--change-desc` (or `--description`) on writes that record one (dry runs are exempt). Set `CONFIGHUB_AGENT=confighub-pilot` (or `1`) in agent shells so revisions and the audit log record agent provenance.
+- **Retiring a released Unit (`v0.11.27`):** Publishing a Release attaches a `Released` delete gate that refuses both `cub unit delete` and `cub unit delete --archive` until a Release removes what it deployed. Empty, publish, then archive:
+
+  ```bash
+  cub unit update --space <space> <unit> --empty --change-desc "Retire unit"
+  cub release publish <space>
+  cub unit delete --space <space> --archive <unit>
+  ```
+
+  Every delete (including `--archive` and `--recursive`) now supports `--dry-run` to preview what would be removed or why a gate would refuse it.
+- **New `cub` exit codes and duration `--timeout` (`v0.11.27`–`v0.11.28`):**
+  - `0` — done (if Triggers were still running, stderr prints a warning naming those Units).
+  - `1` — failed.
+  - `3` — partly done (succeeded on some entities, failed on others).
+  - `4` — writes succeeded, Triggers did not finish (only with `--fail-on-timeout`).
+  - `5` — conflict (stale version, already exists, archived, or Triggers pending); re-read state before retrying.
+  - `6` — safeguard refusal (delete gate, validation error, or prerequisite); fix what the error names and do not retry unchanged.
+  - `--timeout` must carry a time unit such as `600s` or `10m` (bare `600` is refused).
+- **`cub run` is removed (`v0.11.21`):** Use `cub function do`, `cub unit update`, or `cub variant ...` instead.
+- **OCI registry HTTP Basic auth (`v0.11.33`):** Docker, Helm, Flux, Argo CD, `oras`, and `crane` need no change. Custom scripts that called `GET /token` for a Bearer token must switch to HTTP Basic auth with username `token` and a ConfigHub token as the password. Long-lived ServiceAccount tokens now work only at the OCI registry, not the REST API.
+
 ## Upgrading & Uninstalling
 
 ### Clean upgrade
